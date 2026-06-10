@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CareDesk Admin – Joshua Rizk</title>
+<style>
+:root{
+  --bg:#f4f6f9;--surface:#fff;--surface2:#f0f2f5;--border:rgba(0,0,0,.09);--border2:rgba(0,0,0,.16);
+  --text:#1a1a1a;--text2:#555;--text3:#999;
+  --green:#1D9E75;--gl:#E1F5EE;--gd:#0F6E56;--gt:#0F6E56;
+  --amber:#EF9F27;--al:#FAEEDA;--at:#854F0B;
+  --blue:#378ADD;--bl:#E6F1FB;--bt:#185FA5;
+  --red:#E24B4A;--rl:#FCEBEB;--rt:#A32D2D;
+  --purple:#7F77DD;--pl:#EEEDFE;--pt:#3C3489;
+  --r:10px;--rs:6px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0f1012;--surface:#1a1c1f;--surface2:#232528;--border:rgba(255,255,255,.09);--border2:rgba(255,255,255,.16);
+  --text:#efefef;--text2:#aaa;--text3:#666;
+  --gl:#0a2e22;--gt:#5DCAA5;--al:#2a1900;--at:#FAC775;
+  --bl:#061828;--bt:#85B7EB;--rl:#200808;--rt:#F09595;
+  --pl:#15123a;--pt:#AFA9EC;
+}}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.app{display:flex;height:100vh;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:230px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sb-head{padding:1.25rem 1rem 1rem;border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-icon{width:34px;height:34px;background:var(--green);border-radius:9px;display:flex;align-items:center;justify-content:center}
+.brand-icon svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.brand-name{font-size:17px;font-weight:800;letter-spacing:-.4px}
+.brand-sub{font-size:11px;color:var(--text3);margin-top:1px;padding-left:44px}
+.nav{padding:.5rem 0;flex:1}
+.nb{display:flex;align-items:center;gap:10px;width:100%;padding:9px 1rem;background:none;border:none;color:var(--text2);font-size:13px;cursor:pointer;text-align:left;transition:all .12s}
+.nb svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.nb:hover{background:var(--surface2);color:var(--text)}
+.nb.active{background:var(--gl);color:var(--gt);font-weight:600;border-left:3px solid var(--green);padding-left:calc(1rem - 3px)}
+.sb-foot{padding:.75rem 1rem;border-top:1px solid var(--border)}
+.worker-badge{display:flex;align-items:center;gap:8px}
+.wa{width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.winfo{flex:1;min-width:0}
+.wname{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wrole{font-size:10px;color:var(--text3)}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.5rem;height:54px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar h2{font-size:16px;font-weight:700}
+.topbar-r{display:flex;align-items:center;gap:10px}
+.content{flex:1;overflow-y:auto;padding:1.5rem}
+.section{display:none}
+.section.active{display:block}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.25rem;margin-bottom:1rem}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:.875rem}
+.clabel{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3)}
+
+/* METRICS */
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.25rem}
+.mc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.25rem}
+.ml{font-size:11px;color:var(--text3);font-weight:500;margin-bottom:6px}
+.mv{font-size:26px;font-weight:800;letter-spacing:-1px}
+.ms{font-size:11px;color:var(--text3);margin-top:3px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;margin-bottom:1rem}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.bg-green{background:var(--gl);color:var(--gt)}
+.bg-amber{background:var(--al);color:var(--at)}
+.bg-blue{background:var(--bl);color:var(--bt)}
+.bg-red{background:var(--rl);color:var(--rt)}
+.bg-purple{background:var(--pl);color:var(--pt)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:13px;cursor:pointer;font-family:inherit;transition:background .12s;white-space:nowrap}
+.btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn:hover{background:var(--surface2)}
+.btn-primary{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-primary:hover{background:var(--gd)}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-danger{color:var(--rt);border-color:transparent;background:transparent}
+.btn-danger:hover{background:var(--rl)}
+
+/* TABLE */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:left;padding:8px 12px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border)}
+.tbl td{padding:10px 12px;border-bottom:1px solid var(--border)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:var(--surface2)}
+
+/* ROSTER GRID */
+.rgrid{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-bottom:1rem}
+.rday{border-right:1px solid var(--border)}
+.rday:last-child{border-right:none}
+.rdh{padding:8px 6px;background:var(--surface2);border-bottom:1px solid var(--border);text-align:center}
+.rdhn{font-size:11px;font-weight:700;color:var(--text2)}
+.rdhd{font-size:13px;font-weight:800;color:var(--text);margin-top:2px}
+.rdhd.tod{color:var(--green)}
+.rdb{padding:4px;min-height:80px}
+.rsh{border-radius:5px;padding:4px 6px;margin-bottom:3px;font-size:11px;cursor:pointer;border-left:3px solid}
+.rsh-green{background:var(--gl);border-color:var(--green);color:var(--gt)}
+.rsh-blue{background:var(--bl);border-color:var(--blue);color:var(--bt)}
+.rsh-amber{background:var(--al);border-color:var(--amber);color:var(--at)}
+.rsh:hover{opacity:.8}
+.rsh-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rsh-time{opacity:.8}
+.rnav{display:flex;align-items:center;gap:12px;margin-bottom:1rem}
+.rnav h3{flex:1;text-align:center;font-size:15px;font-weight:700}
+
+/* WORKER CARD */
+.wcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.25rem;display:flex;align-items:center;gap:14px}
+.wc-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;flex-shrink:0}
+.wc-info{flex:1;min-width:0}
+.wc-name{font-size:14px;font-weight:700}
+.wc-meta{font-size:12px;color:var(--text3);margin-top:2px}
+.wc-actions{display:flex;gap:6px}
+
+/* MODALS */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);width:420px;max-width:100%;max-height:88vh;overflow-y:auto;padding:1.5rem;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.modal h3{font-size:16px;font-weight:700;margin-bottom:1.25rem}
+.mbtns{display:flex;justify-content:flex-end;gap:8px;margin-top:1.25rem}
+.field{margin-bottom:11px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%;padding:8px 11px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:13px;font-family:inherit;outline:none;transition:border-color .12s}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green)}
+.field textarea{resize:vertical;min-height:75px;line-height:1.5}
+
+/* STATUS */
+.online-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:4px}
+.offline-dot{width:8px;height:8px;border-radius:50%;background:var(--text3);display:inline-block;margin-right:4px}
+
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--text3);font-size:13px}
+.empty svg{width:40px;height:40px;stroke:var(--text3);margin:0 auto 10px;display:block;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:var(--rs);font-size:13px;z-index:999;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;max-width:300px}
+.toast.show{opacity:1;transform:translateY(0)}
+.code-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:12px 16px;font-family:monospace;font-size:18px;font-weight:800;letter-spacing:4px;text-align:center;color:var(--green);margin:.5rem 0}
+.pin-hint{font-size:12px;color:var(--text3);text-align:center}
+.divider{border:none;border-top:1px solid var(--border);margin:1rem 0}
+/* CLIENT CARDS */
+.client-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.cc-header{padding:1.25rem;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border)}
+.cc-av{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;flex-shrink:0;color:#fff}
+.cc-meta{flex:1;min-width:0}
+.cc-name{font-size:16px;font-weight:700;margin-bottom:2px}
+.cc-support{font-size:12px;color:var(--text2)}
+.cc-body{padding:1rem 1.25rem;display:grid;grid-template-columns:1fr 1fr;gap:.625rem}
+.cc-stat{background:var(--surface2);border-radius:var(--rs);padding:.625rem .875rem}
+.cc-stat-label{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text3);margin-bottom:2px}
+.cc-stat-val{font-size:14px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cc-footer{padding:.875rem 1.25rem;border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;background:var(--surface2)}
+.pin-badge{display:flex;align-items:center;gap:6px;background:var(--pl);color:var(--pt);border-radius:var(--rs);padding:5px 10px;font-size:12px;font-weight:700;flex:1}
+.portal-modal-hero{background:linear-gradient(135deg,#1D9E75,#0d7a5a);border-radius:var(--r);padding:1.25rem;color:#fff;margin-bottom:1.25rem;text-align:center}
+.pmh-icon{width:56px;height:56px;background:rgba(255,255,255,.2);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto .75rem}
+.pmh-icon svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pmh-name{font-size:20px;font-weight:800;margin-bottom:3px}
+.pmh-sub{font-size:13px;opacity:.8}
+.portal-pin-display{background:var(--surface2);border:2px dashed var(--border2);border-radius:var(--r);padding:1.25rem;text-align:center;margin:1rem 0}
+.ppd-label{font-size:12px;font-weight:600;color:var(--text3);margin-bottom:.5rem}
+.ppd-pin{font-size:42px;font-weight:800;letter-spacing:8px;color:var(--green);font-variant-numeric:tabular-nums}
+.ppd-hint{font-size:12px;color:var(--text3);margin-top:.5rem}
+.steps-list{list-style:none;padding:0;margin:.75rem 0}
+.steps-list li{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:13px;color:var(--text2);border-bottom:1px solid var(--border);line-height:1.5}
+.steps-list li:last-child{border-bottom:none}
+.step-num{width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;margin-top:1px}
+.expiry-warn{background:var(--al);color:var(--at);border-radius:var(--rs);padding:10px 12px;font-size:12px;font-weight:500;display:flex;align-items:flex-start;gap:8px;margin-top:.75rem}
+.expiry-warn svg{width:14px;height:14px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;margin-top:1px}
+@media(max-width:768px){
+  .sidebar{width:58px}
+  .brand-name,.brand-sub,.nb span,.winfo,.sb-foot .wrole{display:none}
+  .nb{justify-content:center;padding:12px}
+  .nb.active{padding:12px}
+  .mgrid{grid-template-columns:1fr 1fr}
+  .g2,.g3{grid-template-columns:1fr}
+  .rgrid{grid-template-columns:1fr;border:none;gap:8px}
+  .rday{border:1px solid var(--border);border-radius:var(--r)}
+  .cc-body{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sidebar">
+  <div class="sb-head">
+    <div class="brand">
+      <div class="brand-icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+      <span class="brand-name">CareDesk</span>
+    </div>
+    <div class="brand-sub">Admin Portal</div>
+  </div>
+  <nav class="nav">
+    <button class="nb active" onclick="nav('dashboard',this)" title="Dashboard">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Dashboard</span>
+    </button>
+    <button class="nb" onclick="nav('roster',this)" title="Roster">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Roster</span>
+    </button>
+    <button class="nb" onclick="nav('workers',this)" title="Workers">
+      <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      <span>Workers</span>
+    </button>
+    <button class="nb" onclick="nav('clients',this)" title="Clients">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Clients</span>
+    </button>
+    <button class="nb" onclick="nav('notes',this)" title="Progress Notes">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>Progress Notes</span>
+    </button>
+  </nav>
+  <div class="sb-foot">
+    <div class="worker-badge">
+      <div class="wa">JR</div>
+      <div class="winfo">
+        <div class="wname">Joshua Rizk</div>
+        <div class="wrole">Administrator</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <h2 id="page-title">Dashboard</h2>
+    <div class="topbar-r">
+      <span style="font-size:12px;color:var(--text3)" id="date-chip"></span>
+      <button class="btn btn-sm btn-primary" onclick="openModal('m-shift')">
+        <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Assign shift
+      </button>
+    </div>
+  </header>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="section active" id="s-dashboard">
+      <div id="alert-area"></div>
+      <div class="mgrid">
+        <div class="mc"><div class="ml">Total workers</div><div class="mv" id="d-workers">0</div><div class="ms">Registered</div></div>
+        <div class="mc"><div class="ml">Active clients</div><div class="mv" id="d-clients">0</div><div class="ms">In system</div></div>
+        <div class="mc"><div class="ml">Shifts this week</div><div class="mv" id="d-shifts">0</div><div class="ms">Assigned</div></div>
+        <div class="mc"><div class="ml">Notes this week</div><div class="mv" id="d-notes">0</div><div class="ms">Submitted</div></div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <div class="ch"><span class="clabel">Today's shifts</span><span id="today-count" class="badge bg-blue">0 shifts</span></div>
+          <div id="today-shifts"></div>
+        </div>
+        <div class="card">
+          <div class="ch"><span class="clabel">Workers</span></div>
+          <div id="dash-workers"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="clabel">Recent progress notes</span></div>
+        <div id="dash-notes"></div>
+      </div>
+    </div>
+
+    <!-- ROSTER -->
+    <div class="section" id="s-roster">
+      <div class="rnav">
+        <button class="btn btn-sm" onclick="rWk(-1)"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <h3 id="rnav-label"></h3>
+        <button class="btn btn-sm" onclick="rWk(1)"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+        <button class="btn btn-sm" onclick="rWk(0)" style="margin-left:4px">Today</button>
+      </div>
+      <div class="rgrid" id="roster-grid"></div>
+      <div class="card" style="margin-top:1rem">
+        <div class="ch"><span class="clabel">All assigned shifts this week</span><button class="btn btn-sm btn-primary" onclick="openModal('m-shift')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Assign shift</button></div>
+        <div id="shifts-table"></div>
+      </div>
+    </div>
+
+    <!-- WORKERS -->
+    <div class="section" id="s-workers">
+      <div class="ch" style="margin-bottom:1rem">
+        <div></div>
+        <button class="btn btn-primary" onclick="openModal('m-worker')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add worker
+        </button>
+      </div>
+      <div id="workers-grid"></div>
+    </div>
+
+    <!-- CLIENTS -->
+    <div class="section" id="s-clients">
+      <div class="ch" style="margin-bottom:1rem">
+        <div></div>
+        <button class="btn btn-primary" onclick="openModal('m-client')">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add client
+        </button>
+      </div>
+      <div id="clients-grid"></div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="section" id="s-notes">
+      <div class="card">
+        <div class="ch"><span class="clabel">All progress notes</span></div>
+        <div id="notes-list"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- MODALS -->
+
+<!-- Add Worker -->
+<div class="overlay" id="m-worker">
+  <div class="modal">
+    <h3>Add support worker</h3>
+    <div class="field"><label>Full name</label><input type="text" id="w-name" placeholder="e.g. Sarah Johnson"></div>
+    <div class="field"><label>Email</label><input type="email" id="w-email" placeholder="sarah@example.com"></div>
+    <div class="field"><label>Phone</label><input type="tel" id="w-phone" placeholder="04xx xxx xxx"></div>
+    <div class="field"><label>Role</label>
+      <select id="w-role"><option>Support Worker</option><option>Senior Support Worker</option><option>Team Leader</option></select>
+    </div>
+    <hr class="divider">
+    <p style="font-size:12px;color:var(--text2);margin-bottom:10px">A 4-digit PIN will be generated for the worker to log in to the Worker App.</p>
+    <div class="field"><label>Set PIN (4 digits)</label><input type="number" id="w-pin" placeholder="e.g. 1234" min="1000" max="9999"></div>
+    <div class="mbtns"><button class="btn" onclick="closeModal('m-worker')">Cancel</button><button class="btn btn-primary" onclick="saveWorker()">Add worker</button></div>
+  </div>
+</div>
+
+<!-- Add Client -->
+<div class="overlay" id="m-client">
+  <div class="modal">
+    <h3>Add client</h3>
+    <div class="field"><label>Full name</label><input type="text" id="cl-name" placeholder="e.g. Alex Johnson"></div>
+    <div class="field"><label>NDIS number</label><input type="text" id="cl-ndis" placeholder="43xxxxxxxx"></div>
+    <div class="field"><label>Address (for GPS check-in)</label><input type="text" id="cl-addr" placeholder="12 Smith St, Blacktown NSW 2148"></div>
+    <div class="field"><label>Primary support type</label>
+      <select id="cl-support"><option>Community access</option><option>Daily living</option><option>Social participation</option><option>Transport</option><option>Other</option></select>
+    </div>
+    <div class="field"><label>Plan end date</label><input type="date" id="cl-plan"></div>
+    <hr class="divider">
+    <p style="font-size:12px;color:var(--text2);margin-bottom:10px">Set a 4-digit PIN so the client can log in to the Client Portal to view their shifts and progress notes.</p>
+    <div class="field"><label>Client portal PIN (4 digits)</label><input type="number" id="cl-pin" placeholder="e.g. 5678" min="1000" max="9999"></div>
+    <div class="mbtns"><button class="btn" onclick="closeModal('m-client')">Cancel</button><button class="btn btn-primary" onclick="saveClient()">Add client</button></div>
+  </div>
+</div>
+
+<!-- Assign Shift -->
+<div class="overlay" id="m-shift">
+  <div class="modal">
+    <h3>Assign shift</h3>
+    <div class="field"><label>Support worker</label><select id="sh-worker"></select></div>
+    <div class="field"><label>Client</label><select id="sh-client"></select></div>
+    <div class="field"><label>Date</label><input type="date" id="sh-date"></div>
+    <div class="field"><label>Start time</label><input type="time" id="sh-start"></div>
+    <div class="field"><label>End time</label><input type="time" id="sh-end"></div>
+    <div class="field"><label>Shift notes (optional)</label><input type="text" id="sh-notes" placeholder="Any instructions for the worker..."></div>
+    <div class="mbtns"><button class="btn" onclick="closeModal('m-shift')">Cancel</button><button class="btn btn-primary" onclick="saveShift()">Assign shift</button></div>
+  </div>
+</div>
+
+<!-- Shift detail -->
+<div class="overlay" id="m-shiftdetail">
+  <div class="modal">
+    <h3>Shift details</h3>
+    <div id="shiftdetail-body"></div>
+    <div class="mbtns"><button class="btn" onclick="closeModal('m-shiftdetail')">Close</button></div>
+  </div>
+</div>
+
+<!-- Client Portal Modal -->
+<div class="overlay" id="m-portal">
+  <div class="modal">
+    <h3>Client portal access</h3>
+    <div id="portal-modal-body"></div>
+    <div class="mbtns">
+      <button class="btn" onclick="closeModal('m-portal')">Close</button>
+      <button class="btn btn-primary" id="portal-copy-btn" onclick="copyPortalDetails()">
+        <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+        Copy login details
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const AKEY='caredesk_admin_v1';
+let D={workers:[],clients:[],shifts:[],notes:[]};
+let rOff=0;
+
+function load(){try{const s=localStorage.getItem(AKEY);if(s)D=JSON.parse(s);}catch(e){}}
+function save(){try{localStorage.setItem(AKEY,JSON.stringify(D));}catch(e){}}
+// Also write to shared key for worker app
+function saveShared(){
+  try{
+    const shared={clients:D.clients,shifts:D.shifts,workers:D.workers.map(w=>({id:w.id,name:w.name,pin:w.pin,role:w.role,color:w.color,initials:w.initials})),notes:D.notes};
+    localStorage.setItem('caredesk_shared',JSON.stringify(shared));
+  }catch(e){}
+}
+
+function toast(msg,dur=2400){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur);}
+
+function nav(id,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('s-'+id).classList.add('active');
+  el.classList.add('active');
+  const titles={dashboard:'Dashboard',roster:'Roster',workers:'Support Workers',clients:'Clients',notes:'Progress Notes'};
+  document.getElementById('page-title').textContent=titles[id]||id;
+  render();
+}
+
+function openModal(id){
+  fillSelects();
+  const today=new Date().toISOString().split('T')[0];
+  if(id==='m-shift'){document.getElementById('sh-date').value=today;document.getElementById('sh-start').value='';document.getElementById('sh-end').value='';document.getElementById('sh-notes').value='';}
+  if(id==='m-worker'){['w-name','w-email','w-phone','w-pin'].forEach(i=>document.getElementById(i).value='');}
+  if(id==='m-client'){['cl-name','cl-ndis','cl-addr','cl-plan','cl-pin'].forEach(i=>document.getElementById(i).value='');}
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+function fillSelects(){
+  const ws=document.getElementById('sh-worker');
+  if(ws){ws.innerHTML='<option value="">Select worker...</option>';D.workers.forEach(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;ws.appendChild(o);});}
+  const cs=document.getElementById('sh-client');
+  if(cs){cs.innerHTML='<option value="">Select client...</option>';D.clients.forEach(c=>{const o=document.createElement('option');o.value=c.id;o.textContent=c.name;cs.appendChild(o);});}
+}
+
+const AVS=['#1D9E75','#378ADD','#EF9F27','#7F77DD','#E24B4A','#0F6E56'];
+const AVSL=['#E1F5EE','#E6F1FB','#FAEEDA','#EEEDFE','#FCEBEB','#0a2e22'];
+const AVST=['#0F6E56','#185FA5','#854F0B','#3C3489','#A32D2D','#5DCAA5'];
+
+function saveWorker(){
+  const name=document.getElementById('w-name').value.trim();
+  const pin=document.getElementById('w-pin').value.trim();
+  if(!name){toast('Enter worker name');return;}
+  if(!pin||pin.length!==4||isNaN(pin)){toast('PIN must be 4 digits');return;}
+  if(D.workers.some(w=>w.pin===pin)){toast('PIN already in use — choose a different one');return;}
+  const idx=D.workers.length%AVS.length;
+  D.workers.push({id:Date.now(),name,email:document.getElementById('w-email').value.trim(),phone:document.getElementById('w-phone').value.trim(),role:document.getElementById('w-role').value,pin,color:AVS[idx],colorL:AVSL[idx],colorT:AVST[idx],initials:name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2),lastSeen:null});
+  save();saveShared();closeModal('m-worker');render();toast('Worker added — PIN: '+pin);
+}
+
+function saveClient(){
+  const name=document.getElementById('cl-name').value.trim();
+  if(!name){toast('Enter client name');return;}
+  const pin=document.getElementById('cl-pin').value.trim();
+  if(!pin||pin.length!==4||isNaN(pin)){toast('PIN must be 4 digits');return;}
+  if(D.clients.some(c=>c.pin===pin)){toast('PIN already in use — choose a different one');return;}
+  D.clients.push({id:Date.now(),name,ndis:document.getElementById('cl-ndis').value.trim(),address:document.getElementById('cl-addr').value.trim(),support:document.getElementById('cl-support').value,planDate:document.getElementById('cl-plan').value,pin,initials:name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)});
+  save();saveShared();closeModal('m-client');render();toast('Client added — PIN: '+pin);
+}
+
+function saveShift(){
+  const workerId=parseInt(document.getElementById('sh-worker').value);
+  const clientId=parseInt(document.getElementById('sh-client').value);
+  const date=document.getElementById('sh-date').value;
+  const start=document.getElementById('sh-start').value;
+  const end=document.getElementById('sh-end').value;
+  if(!workerId||!clientId||!date||!start||!end){toast('Fill in all fields');return;}
+  const worker=D.workers.find(w=>w.id===workerId);
+  const client=D.clients.find(c=>c.id===clientId);
+  if(!worker||!client)return;
+  D.shifts.push({id:Date.now(),workerId,workerName:worker.name,clientId,clientName:client.name,clientAddress:client.address||'',date,start,end,notes:document.getElementById('sh-notes').value.trim(),status:'scheduled',signInTime:null,signOutTime:null,noteId:null});
+  save();saveShared();closeModal('m-shift');render();toast('Shift assigned to '+worker.name);
+}
+
+function delWorker(id){if(!confirm('Remove this worker?'))return;D.workers=D.workers.filter(w=>w.id!==id);D.shifts=D.shifts.filter(s=>s.workerId!==id);save();saveShared();render();toast('Worker removed');}
+function delClient(id){if(!confirm('Remove this client?'))return;D.clients=D.clients.filter(c=>c.id!==id);save();saveShared();render();toast('Client removed');}
+function delShift(id){D.shifts=D.shifts.filter(s=>s.id!==id);save();saveShared();render();toast('Shift removed');}
+
+function openShiftDetail(id){
+  const s=D.shifts.find(x=>x.id===id);if(!s)return;
+  const note=s.noteId?D.notes.find(n=>n.id===s.noteId):null;
+  let html=`<table style="width:100%;font-size:13px;border-collapse:collapse">
+    <tr><td style="padding:6px 0;color:var(--text3);width:110px">Worker</td><td style="padding:6px 0;font-weight:600">${s.workerName}</td></tr>
+    <tr><td style="padding:6px 0;color:var(--text3)">Client</td><td style="padding:6px 0;font-weight:600">${s.clientName}</td></tr>
+    <tr><td style="padding:6px 0;color:var(--text3)">Date</td><td style="padding:6px 0">${fmtDate(s.date)}</td></tr>
+    <tr><td style="padding:6px 0;color:var(--text3)">Time</td><td style="padding:6px 0">${s.start} – ${s.end}</td></tr>
+    <tr><td style="padding:6px 0;color:var(--text3)">Status</td><td style="padding:6px 0"><span class="badge ${statusBadge(s.status)}">${statusLabel(s.status)}</span></td></tr>
+    ${s.signInTime?`<tr><td style="padding:6px 0;color:var(--text3)">Signed in</td><td style="padding:6px 0">${s.signInTime}</td></tr>`:''}
+    ${s.signOutTime?`<tr><td style="padding:6px 0;color:var(--text3)">Signed out</td><td style="padding:6px 0">${s.signOutTime}</td></tr>`:''}
+    ${s.notes?`<tr><td style="padding:6px 0;color:var(--text3)">Notes</td><td style="padding:6px 0;font-style:italic">${s.notes}</td></tr>`:''}
+  </table>`;
+  if(note){html+=`<div style="margin-top:1rem;padding:12px;background:var(--surface2);border-radius:var(--rs)"><div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);margin-bottom:6px">Progress note</div><div style="font-size:13px;line-height:1.55">${note.text}</div>${note.mood?`<div style="margin-top:6px"><span class="badge bg-blue" style="font-size:10px">${note.mood}</span></div>`:''}</div>`;}
+  html+=`<div style="margin-top:1rem;display:flex;justify-content:flex-end"><button class="btn btn-danger btn-sm" onclick="delShift(${id});closeModal('m-shiftdetail')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>Remove shift</button></div>`;
+  document.getElementById('shiftdetail-body').innerHTML=html;
+  document.getElementById('m-shiftdetail').classList.add('open');
+}
+
+function statusBadge(s){return{scheduled:'bg-blue','signed-in':'bg-amber',completed:'bg-green'}[s]||'bg-blue';}
+function statusLabel(s){return{scheduled:'Scheduled','signed-in':'In progress',completed:'Completed'}[s]||s;}
+
+function rWk(dir){if(dir===0)rOff=0;else rOff+=dir;renderRoster();}
+
+function weekStartOff(off){
+  const d=new Date();d.setHours(0,0,0,0);
+  d.setDate(d.getDate()-(d.getDay()||7)+1+off*7);
+  return d;
+}
+
+function fmtDate(ds){if(!ds)return'';const d=new Date(ds+'T00:00:00');return d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});}
+function fmtShort(ds){if(!ds)return'';const d=new Date(ds+'T00:00:00');return d.toLocaleDateString('en-AU',{day:'numeric',month:'short'});}
+
+function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()||7)+1);return d;}
+
+function renderRoster(){
+  const ws=weekStartOff(rOff);
+  const we=new Date(ws);we.setDate(we.getDate()+6);
+  document.getElementById('rnav-label').textContent=fmtShort(ws.toISOString().split('T')[0])+' – '+fmtShort(we.toISOString().split('T')[0]);
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const today=new Date().toISOString().split('T')[0];
+  const rg=document.getElementById('roster-grid');
+  rg.innerHTML=days.map((day,i)=>{
+    const d=new Date(ws);d.setDate(d.getDate()+i);
+    const ds=d.toISOString().split('T')[0];
+    const isToday=ds===today;
+    const dayShifts=D.shifts.filter(s=>s.date===ds).sort((a,b)=>a.start.localeCompare(b.start));
+    return`<div class="rday">
+      <div class="rdh"><div class="rdhn">${day}</div><div class="rdhd${isToday?' tod':''}">${d.getDate()}</div></div>
+      <div class="rdb">
+        ${dayShifts.map(s=>{
+          const cls=s.status==='completed'?'rsh-green':s.status==='signed-in'?'rsh-amber':'rsh-blue';
+          return`<div class="rsh ${cls}" onclick="openShiftDetail(${s.id})"><div class="rsh-name">${s.workerName}</div><div class="rsh-time">${s.clientName}</div><div class="rsh-time">${s.start}–${s.end}</div></div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  }).join('');
+
+  // week shifts table
+  const ws2=weekStartOff(rOff);
+  const we2=new Date(ws2);we2.setDate(we2.getDate()+7);
+  const wShifts=D.shifts.filter(s=>{const d=new Date(s.date+'T00:00:00');return d>=ws2&&d<we2;}).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+  const st=document.getElementById('shifts-table');
+  st.innerHTML=wShifts.length?`<table class="tbl"><thead><tr><th>Worker</th><th>Client</th><th>Date</th><th>Time</th><th>Status</th><th></th></tr></thead><tbody>${wShifts.map(s=>`<tr><td><strong>${s.workerName}</strong></td><td>${s.clientName}</td><td>${fmtDate(s.date)}</td><td>${s.start}–${s.end}</td><td><span class="badge ${statusBadge(s.status)}">${statusLabel(s.status)}</span></td><td><button class="btn btn-sm" onclick="openShiftDetail(${s.id})">View</button></td></tr>`).join('')}</tbody></table>`:`<div class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>No shifts this week</div>`;
+}
+
+function render(){
+  renderRoster();
+  const today=new Date().toISOString().split('T')[0];
+  const ws=weekStart();
+  const wShifts=D.shifts.filter(s=>new Date(s.date+'T00:00:00')>=ws);
+  const wNotes=D.notes.filter(n=>new Date(n.date+'T00:00:00')>=ws);
+
+  document.getElementById('d-workers').textContent=D.workers.length;
+  document.getElementById('d-clients').textContent=D.clients.length;
+  document.getElementById('d-shifts').textContent=wShifts.length;
+  document.getElementById('d-notes').textContent=wNotes.length;
+
+  // today shifts
+  const todayS=D.shifts.filter(s=>s.date===today).sort((a,b)=>a.start.localeCompare(b.start));
+  document.getElementById('today-count').textContent=todayS.length+' shift'+(todayS.length!==1?'s':'');
+  document.getElementById('today-shifts').innerHTML=todayS.length?`<table class="tbl"><thead><tr><th>Worker</th><th>Client</th><th>Time</th><th>Status</th></tr></thead><tbody>${todayS.map(s=>`<tr style="cursor:pointer" onclick="openShiftDetail(${s.id})"><td><strong>${s.workerName}</strong></td><td>${s.clientName}</td><td>${s.start}–${s.end}</td><td><span class="badge ${statusBadge(s.status)}">${statusLabel(s.status)}</span></td></tr>`).join('')}</tbody></table>`:`<div class="empty" style="padding:1rem 0"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>No shifts today</div>`;
+
+  // workers
+  const dw=document.getElementById('dash-workers');
+  dw.innerHTML=D.workers.length?D.workers.slice(0,5).map(w=>`<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)"><div style="width:32px;height:32px;border-radius:50%;background:${w.color};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex-shrink:0">${w.initials}</div><div style="flex:1"><div style="font-size:13px;font-weight:600">${w.name}</div><div style="font-size:11px;color:var(--text3)">${w.role}</div></div><span class="badge bg-blue" style="font-size:10px">PIN: ${w.pin}</span></div>`).join(''):`<div class="empty" style="padding:1rem 0"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>No workers yet</div>`;
+
+  // notes
+  const dnEl=document.getElementById('dash-notes');
+  dnEl.innerHTML=D.notes.length?D.notes.slice(0,4).map(n=>`<div style="padding:10px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="font-size:13px;font-weight:600">${n.workerName} → ${n.client}</span><span style="font-size:11px;color:var(--text3)">${fmtDate(n.date)}</span></div><div style="font-size:13px;color:var(--text2);line-height:1.5">${n.text.slice(0,120)}${n.text.length>120?'…':''}</div></div>`).join(''):`<div class="empty"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>No progress notes yet</div>`;
+
+  // alerts
+  let ah='';
+  const expiring=D.clients.filter(c=>c.planDate&&new Date(c.planDate)<new Date(Date.now()+30*86400000)&&new Date(c.planDate)>=new Date());
+  if(expiring.length)ah+=`<div style="display:flex;gap:10px;align-items:flex-start;background:var(--al);color:var(--at);padding:10px 14px;border-radius:var(--rs);font-size:13px;margin-bottom:1rem"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>${expiring.map(c=>c.name).join(', ')} — NDIS plan${expiring.length>1?'s':''} expiring within 30 days</span></div>`;
+  document.getElementById('alert-area').innerHTML=ah;
+
+  // workers page
+  const wg=document.getElementById('workers-grid');
+  wg.innerHTML=D.workers.length?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem">${D.workers.map(w=>{
+    const wShiftsCount=D.shifts.filter(s=>s.workerId===w.id&&new Date(s.date+'T00:00:00')>=ws).length;
+    return`<div class="wcard"><div class="wc-avatar" style="background:${w.colorL||w.color};color:${w.colorT||'#fff'}">${w.initials}</div><div class="wc-info"><div class="wc-name">${w.name}</div><div class="wc-meta">${w.role}${w.phone?' · '+w.phone:''}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><span class="badge bg-blue" style="font-size:10px">PIN: ${w.pin}</span><span class="badge bg-green" style="font-size:10px">${wShiftsCount} shift${wShiftsCount!==1?'s':''} this week</span></div></div><div class="wc-actions"><button class="btn btn-danger btn-sm" onclick="delWorker(${w.id})" title="Remove"><svg viewBox="0 0 24 24" width="13" height="13"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button></div></div>`;
+  }).join('')}</div>`:`<div class="empty" style="padding:3rem"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>No workers yet. Add your first support worker above.</div>`;
+
+  // clients grid
+  const AVS2=['#1D9E75','#378ADD','#EF9F27','#7F77DD','#E24B4A','#0F6E56','#EC4899','#0891B2'];
+  const cg=document.getElementById('clients-grid');
+  if(!D.clients.length){
+    cg.innerHTML=`<div class="empty" style="padding:3rem"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>No clients yet. Add your first client above.</div>`;
+  } else {
+    cg.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1rem">${D.clients.map((c,i)=>{
+      const color=AVS2[i%AVS2.length];
+      const ini=(c.initials||(c.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)));
+      const cShifts=D.shifts.filter(s=>s.clientId===c.id||s.clientName===c.name);
+      const cNotes=D.notes.filter(n=>n.client===c.name);
+      const upcoming=cShifts.filter(s=>s.date>=today&&s.status!=='completed');
+      const totalH=cShifts.filter(s=>s.status==='completed').reduce((a,b)=>a+(b.hoursWorked||0),0);
+      const expiring=c.planDate&&new Date(c.planDate)<new Date(Date.now()+30*86400000)&&new Date(c.planDate)>=new Date();
+      return`<div class="client-card">
+        <div class="cc-header">
+          <div class="cc-av" style="background:${color}">${ini}</div>
+          <div class="cc-meta">
+            <div class="cc-name">${c.name} ${expiring?'<span class="badge bg-amber" style="font-size:10px;padding:2px 7px">Plan expiring</span>':''}</div>
+            <div class="cc-support">${c.support}${c.ndis?' · NDIS '+c.ndis:''}</div>
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="delClient(${c.id})" title="Remove client"><svg viewBox="0 0 24 24" width="13" height="13"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button>
+        </div>
+        <div class="cc-body">
+          <div class="cc-stat">
+            <div class="cc-stat-label">Upcoming shifts</div>
+            <div class="cc-stat-val">${upcoming.length}</div>
+          </div>
+          <div class="cc-stat">
+            <div class="cc-stat-label">Total hours</div>
+            <div class="cc-stat-val">${totalH.toFixed(1)}h</div>
+          </div>
+          <div class="cc-stat">
+            <div class="cc-stat-label">Progress notes</div>
+            <div class="cc-stat-val">${cNotes.length}</div>
+          </div>
+          <div class="cc-stat">
+            <div class="cc-stat-label">Plan ends</div>
+            <div class="cc-stat-val">${c.planDate?fmtDate(c.planDate):'—'}</div>
+          </div>
+        </div>
+        <div class="cc-footer">
+          <div class="pin-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+            Portal PIN: ${c.pin||'Not set'}
+          </div>
+          <button class="btn btn-sm" onclick="openPortalModal(${c.id})" style="gap:5px;white-space:nowrap">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Send portal access
+          </button>
+        </div>
+      </div>`;
+    }).join('')}</div>`;
+  }
+
+  // notes full
+  const nl=document.getElementById('notes-list');
+  nl.innerHTML=D.notes.length?D.notes.map(n=>`<div style="padding:12px 0;border-bottom:1px solid var(--border)"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><div><span style="font-weight:700">${n.workerName}</span> <span style="color:var(--text3)">→</span> <span style="font-weight:600">${n.client}</span></div><span style="font-size:11px;color:var(--text3)">${fmtDate(n.date)}${n.hours?' · '+n.hours+'h':''}</span></div><div style="font-size:13px;color:var(--text2);line-height:1.55">${n.text}</div>${n.mood?`<div style="margin-top:6px"><span class="badge bg-blue" style="font-size:10px">${n.mood}</span></div>`:''}</div>`).join(''):`<div class="empty"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>No progress notes yet</div>`;
+}
+
+let portalClientId=null;
+
+function openPortalModal(id){
+  const c=D.clients.find(x=>x.id===id);if(!c)return;
+  portalClientId=id;
+  const expiring=c.planDate&&new Date(c.planDate)<new Date(Date.now()+30*86400000)&&new Date(c.planDate)>=new Date();
+  const ini=c.initials||(c.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2));
+  document.getElementById('portal-modal-body').innerHTML=`
+    <div class="portal-modal-hero">
+      <div class="pmh-icon"><svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg></div>
+      <div class="pmh-name">${c.name}</div>
+      <div class="pmh-sub">${c.support}${c.ndis?' · NDIS '+c.ndis:''}</div>
+    </div>
+    <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:.75rem">${c.name.split(' ')[0]} can log into their own portal to view their upcoming shifts and progress notes. Share the file and login details with them or their family.</p>
+    <div class="portal-pin-display">
+      <div class="ppd-label">Client portal PIN</div>
+      <div class="ppd-pin">${c.pin||'Not set'}</div>
+      <div class="ppd-hint">${c.pin?'Share this PIN with '+c.name.split(' ')[0]+' or their family/carer':'No PIN set — edit client to add one'}</div>
+    </div>
+    <div style="font-size:13px;font-weight:700;color:var(--text2);margin:.875rem 0 .5rem">How to get ${c.name.split(' ')[0]} set up</div>
+    <ul class="steps-list">
+      <li><div class="step-num">1</div><span>Share the file <strong>CareDesk-Client.html</strong> with ${c.name.split(' ')[0]} or their family — save it to their phone</span></li>
+      <li><div class="step-num">2</div><span>Open it in a browser (Chrome or Safari works best)</span></li>
+      <li><div class="step-num">3</div><span>Select name: <strong>${c.name}</strong></span></li>
+      <li><div class="step-num">4</div><span>Enter PIN: <strong>${c.pin||'(not set yet)'}</strong></span></li>
+      <li><div class="step-num">5</div><span>They can see their roster, progress notes, goals and full support history — updated live</span></li>
+    </ul>
+    <div style="background:var(--surface2);border-radius:var(--rs);padding:10px 12px;font-size:12px;color:var(--text3);margin-top:.75rem"><strong style="color:var(--text2)">Add to home screen:</strong> iPhone: Safari → Share → "Add to Home Screen". Android: Chrome → menu → "Add to Home Screen".</div>
+    ${expiring?'<div class="expiry-warn"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg>NDIS plan expires '+fmtDate(c.planDate)+' — remind '+c.name.split(' ')[0]+' to arrange a review</div>':''}
+  `;
+  document.getElementById('m-portal').classList.add('open');
+}
+
+function copyPortalDetails(){
+  const c=D.clients.find(x=>x.id===portalClientId);if(!c)return;
+  const txt='Hi '+c.name.split(' ')[0]+',\n\nYour support portal is ready!\n\nFile: CareDesk-Client.html\nYour name: '+c.name+'\nYour PIN: '+(c.pin||'(ask Joshua)')+'\n\nOpen the file in Chrome or Safari, select your name and enter your PIN.\n\nTo add it to your home screen: iPhone: Safari → Share → Add to Home Screen. Android: Chrome → menu → Add to Home Screen.\n\n– Joshua Rizk\n0466 111 697 | joshuarizk24@gmail.com';
+  navigator.clipboard.writeText(txt).then(()=>toast('Login details copied to clipboard ✓')).catch(()=>{const el=document.createElement('textarea');el.value=txt;document.body.appendChild(el);el.select();document.execCommand('copy');document.body.removeChild(el);toast('Login details copied ✓');});
+}
+
+// Listen for updates from worker app
+window.addEventListener('storage',e=>{
+  if(e.key==='caredesk_shared'){
+    try{
+      const shared=JSON.parse(e.newValue);
+      if(shared.shifts)D.shifts=shared.shifts;
+      if(shared.notes)D.notes=shared.notes;
+      save();render();
+    }catch(err){}
+  }
+});
+
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+document.getElementById('date-chip').textContent=new Date().toLocaleDateString('en-AU',{weekday:'short',day:'numeric',month:'short'});
+load();render();
+</script>
+</body>
+</html>

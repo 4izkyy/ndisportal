@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>CareDesk Worker</title>
+<style>
+:root{
+  --bg:#f4f6f9;--surface:#fff;--surface2:#f0f2f5;--border:rgba(0,0,0,.09);--border2:rgba(0,0,0,.16);
+  --text:#1a1a1a;--text2:#555;--text3:#999;
+  --green:#1D9E75;--gl:#E1F5EE;--gd:#0F6E56;--gt:#0F6E56;
+  --amber:#EF9F27;--al:#FAEEDA;--at:#854F0B;
+  --blue:#378ADD;--bl:#E6F1FB;--bt:#185FA5;
+  --red:#E24B4A;--rl:#FCEBEB;--rt:#A32D2D;
+  --r:14px;--rs:8px;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#0f1012;--surface:#1a1c1f;--surface2:#232528;--border:rgba(255,255,255,.09);--border2:rgba(255,255,255,.16);
+  --text:#efefef;--text2:#aaa;--text3:#666;
+  --gl:#0a2e22;--gt:#5DCAA5;--al:#2a1900;--at:#FAC775;
+  --bl:#061828;--bt:#85B7EB;--rl:#200808;--rt:#F09595;
+}}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:15px}
+
+/* LOGIN SCREEN */
+.login-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1.5rem}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:.5rem}
+.login-icon{width:48px;height:48px;background:var(--green);border-radius:14px;display:flex;align-items:center;justify-content:center}
+.login-icon svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.login-title{font-size:28px;font-weight:800;letter-spacing:-.5px}
+.login-sub{font-size:14px;color:var(--text3);margin-bottom:2.5rem;text-align:center}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:2rem;width:100%;max-width:340px;box-shadow:0 4px 20px rgba(0,0,0,.08)}
+.login-card h2{font-size:18px;font-weight:700;margin-bottom:.25rem}
+.login-card p{font-size:13px;color:var(--text3);margin-bottom:1.5rem}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:600;color:var(--text2);margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;padding:11px 13px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:15px;font-family:inherit;outline:none;transition:border-color .15s}
+.field input:focus,.field select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(29,158,117,.12)}
+.field textarea{resize:vertical;min-height:100px;line-height:1.6}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:1rem 0}
+.pin-key{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);height:60px;font-size:20px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .1s;color:var(--text)}
+.pin-key:hover,.pin-key:active{background:var(--green);color:#fff;border-color:var(--green)}
+.pin-display{display:flex;gap:10px;justify-content:center;margin:1rem 0}
+.pin-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--border2);transition:background .15s}
+.pin-dot.filled{background:var(--green);border-color:var(--green)}
+.pin-error{color:var(--rt);font-size:13px;text-align:center;margin-top:.5rem;min-height:20px}
+
+/* APP SHELL */
+.app-shell{display:none;flex-direction:column;min-height:100vh}
+.app-shell.visible{display:flex}
+.app-header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 1.25rem;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.header-brand{display:flex;align-items:center;gap:10px}
+.header-icon{width:30px;height:30px;background:var(--green);border-radius:8px;display:flex;align-items:center;justify-content:center}
+.header-icon svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.header-name{font-size:15px;font-weight:700}
+.header-worker{display:flex;align-items:center;gap:8px}
+.hw-avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff}
+.hw-info{text-align:right}
+.hw-name{font-size:13px;font-weight:600}
+.hw-role{font-size:11px;color:var(--text3)}
+.app-content{flex:1;padding:1.25rem;max-width:600px;margin:0 auto;width:100%}
+
+/* BOTTOM NAV */
+.bottom-nav{background:var(--surface);border-top:1px solid var(--border);display:flex;position:sticky;bottom:0;z-index:10}
+.bnb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 8px;background:none;border:none;color:var(--text3);font-size:11px;cursor:pointer;font-family:inherit;transition:color .12s}
+.bnb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.bnb.active{color:var(--green)}
+
+/* SECTION */
+.section{display:none}
+.section.active{display:block}
+.page-title{font-size:20px;font-weight:800;letter-spacing:-.3px;margin-bottom:1.25rem}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem 1.25rem;margin-bottom:1rem}
+.ch{display:flex;align-items:center;justify-content:space-between;margin-bottom:.875rem}
+.clabel{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text3)}
+
+/* SHIFT CARDS */
+.shift-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;margin-bottom:1rem;position:relative;overflow:hidden}
+.shift-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px}
+.shift-card.scheduled::before{background:var(--blue)}
+.shift-card.signed-in::before{background:var(--amber)}
+.shift-card.completed::before{background:var(--green)}
+.sc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:.75rem}
+.sc-client{font-size:17px;font-weight:800;letter-spacing:-.2px}
+.sc-meta{font-size:13px;color:var(--text2);margin-top:3px;display:flex;flex-direction:column;gap:2px}
+.sc-time{font-size:14px;font-weight:700;color:var(--text)}
+.sc-actions{display:flex;flex-direction:column;gap:8px;margin-top:1rem}
+.geo-note{font-size:12px;color:var(--text3);display:flex;align-items:flex-start;gap:6px;margin-top:6px;line-height:1.4}
+.geo-note svg{width:14px;height:14px;flex-shrink:0;margin-top:1px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* METRICS */
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:.875rem;margin-bottom:1rem}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem}
+.stat-val{font-size:26px;font-weight:800;letter-spacing:-1px}
+.stat-label{font-size:12px;color:var(--text3);margin-top:3px}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.bg-green{background:var(--gl);color:var(--gt)}
+.bg-amber{background:var(--al);color:var(--at)}
+.bg-blue{background:var(--bl);color:var(--bt)}
+.bg-red{background:var(--rl);color:var(--rt)}
+
+/* BUTTONS */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 20px;border-radius:var(--rs);border:1px solid var(--border2);background:var(--surface);color:var(--text);font-size:15px;cursor:pointer;font-family:inherit;transition:all .15s;font-weight:600;width:100%}
+.btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.btn:hover{background:var(--surface2)}
+.btn-primary{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-primary:hover{background:var(--gd)}
+.btn-amber{background:var(--al);color:var(--at);border-color:var(--amber)}
+.btn-sm{padding:8px 14px;font-size:13px;font-weight:500;width:auto}
+.btn-outline{background:transparent}
+
+/* WEEK ROW */
+.week-row{display:flex;gap:6px;margin-bottom:1.25rem}
+.wd{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:var(--rs);cursor:pointer;border:1px solid transparent}
+.wd.has-shift{background:var(--gl);border-color:var(--green)}
+.wd.today-d{border-color:var(--green)}
+.wd.selected{background:var(--green);color:#fff}
+.wd-label{font-size:10px;color:inherit;opacity:.7}
+.wd-num{font-size:14px;font-weight:800}
+.wd-dot{width:5px;height:5px;border-radius:50%;background:var(--green);margin-top:1px}
+.wd.selected .wd-dot{background:#fff}
+
+/* NOTE ROWS */
+.note-row{padding:10px 0;border-bottom:1px solid var(--border)}
+.note-row:last-child{border-bottom:none}
+.note-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.note-client{font-size:13px;font-weight:700}
+.note-date{font-size:11px;color:var(--text3)}
+.note-body{font-size:13px;color:var(--text2);line-height:1.55}
+
+/* MODAL */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:flex-end;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;padding:1.5rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom))}
+.modal-handle{width:40px;height:4px;border-radius:2px;background:var(--border2);margin:0 auto 1.25rem}
+.modal h3{font-size:18px;font-weight:800;margin-bottom:1.25rem}
+.mbtns{display:flex;flex-direction:column;gap:10px;margin-top:1.5rem}
+
+.empty{text-align:center;padding:3rem 1rem;color:var(--text3);font-size:13px}
+.empty svg{width:44px;height:44px;stroke:var(--text3);margin:0 auto 12px;display:block;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.toast{position:fixed;bottom:calc(72px + 1rem);left:1rem;right:1rem;max-width:400px;margin:0 auto;background:var(--text);color:var(--bg);padding:12px 18px;border-radius:var(--r);font-size:14px;z-index:999;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;font-weight:500}
+.toast.show{opacity:1;transform:translateY(0)}
+.alert{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:var(--rs);font-size:13px;margin-bottom:1rem;line-height:1.5}
+.alert svg{width:16px;height:16px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
+.al-blue{background:var(--bl);color:var(--bt)}
+.al-amber{background:var(--al);color:var(--at)}
+.al-green{background:var(--gl);color:var(--gt)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-logo">
+    <div class="login-icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+    <span class="login-title">CareDesk</span>
+  </div>
+  <p class="login-sub">Support worker portal</p>
+  <div class="login-card">
+    <h2>Sign in</h2>
+    <p>Enter your name and 4-digit PIN assigned by your coordinator</p>
+    <div class="field"><label>Your name</label>
+      <select id="login-worker"><option value="">Select your name...</option></select>
+    </div>
+    <div style="text-align:center;margin-bottom:.5rem;font-size:13px;color:var(--text3)">Enter your PIN</div>
+    <div class="pin-display">
+      <div class="pin-dot" id="pd0"></div>
+      <div class="pin-dot" id="pd1"></div>
+      <div class="pin-dot" id="pd2"></div>
+      <div class="pin-dot" id="pd3"></div>
+    </div>
+    <div class="pin-grid">
+      <button class="pin-key" onclick="pinKey('1')">1</button>
+      <button class="pin-key" onclick="pinKey('2')">2</button>
+      <button class="pin-key" onclick="pinKey('3')">3</button>
+      <button class="pin-key" onclick="pinKey('4')">4</button>
+      <button class="pin-key" onclick="pinKey('5')">5</button>
+      <button class="pin-key" onclick="pinKey('6')">6</button>
+      <button class="pin-key" onclick="pinKey('7')">7</button>
+      <button class="pin-key" onclick="pinKey('8')">8</button>
+      <button class="pin-key" onclick="pinKey('9')">9</button>
+      <button class="pin-key" onclick="pinKey('clear')" style="font-size:13px">Clear</button>
+      <button class="pin-key" onclick="pinKey('0')">0</button>
+      <button class="pin-key" onclick="pinKey('back')" style="font-size:18px">⌫</button>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+  </div>
+  <p style="font-size:12px;color:var(--text3);margin-top:1.5rem;text-align:center">Your PIN is provided by Joshua Rizk (coordinator)</p>
+</div>
+
+<!-- APP SHELL -->
+<div class="app-shell" id="app-shell">
+  <header class="app-header">
+    <div class="header-brand">
+      <div class="header-icon"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg></div>
+      <span class="header-name">CareDesk</span>
+    </div>
+    <div class="header-worker">
+      <div class="hw-info">
+        <div class="hw-name" id="hw-name"></div>
+        <div class="hw-role" id="hw-role"></div>
+      </div>
+      <div class="hw-avatar" id="hw-avatar"></div>
+      <button class="btn btn-sm btn-outline" onclick="logout()" style="width:auto;padding:6px 10px;font-size:12px">Sign out</button>
+    </div>
+  </header>
+
+  <div class="app-content">
+
+    <!-- TODAY -->
+    <div class="section active" id="s-today">
+      <div class="page-title" id="today-greeting">Good morning</div>
+      <div class="stat-row">
+        <div class="stat"><div class="stat-val" id="st-today">0</div><div class="stat-label">Shifts today</div></div>
+        <div class="stat"><div class="stat-val" id="st-week">0</div><div class="stat-label">Shifts this week</div></div>
+      </div>
+      <div id="today-alerts"></div>
+      <div class="clabel" style="margin-bottom:.75rem">Today's shifts</div>
+      <div id="today-shift-cards"></div>
+    </div>
+
+    <!-- ROSTER -->
+    <div class="section" id="s-roster">
+      <div class="page-title">My roster</div>
+      <div class="week-row" id="week-row"></div>
+      <div id="selected-day-shifts"></div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="section" id="s-notes">
+      <div class="page-title">Progress notes</div>
+      <div id="notes-content"></div>
+    </div>
+
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="bnb active" onclick="bnav('today',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      Today
+    </button>
+    <button class="bnb" onclick="bnav('roster',this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Roster
+    </button>
+    <button class="bnb" onclick="bnav('notes',this)">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/></svg>
+      Notes
+    </button>
+  </nav>
+</div>
+
+<!-- SIGN IN MODAL -->
+<div class="overlay" id="m-signin">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="si-title">Sign in to shift</h3>
+    <div id="si-body"></div>
+    <div class="mbtns" id="si-btns"></div>
+  </div>
+</div>
+
+<!-- PROGRESS NOTE MODAL -->
+<div class="overlay" id="m-note">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>Progress note</h3>
+    <div style="background:var(--surface2);border-radius:var(--rs);padding:10px 14px;margin-bottom:1rem;font-size:13px">
+      <strong id="pn-for"></strong><br>
+      <span id="pn-shift" style="color:var(--text3);font-size:12px"></span>
+    </div>
+    <div class="field"><label>What happened this shift?</label><textarea id="pn-text" placeholder="Describe the session, goals worked on, participant engagement and response, any incidents or observations..."></textarea></div>
+    <div class="field"><label>Mood / engagement</label>
+      <select id="pn-mood">
+        <option value="">Select...</option>
+        <option>Excellent – highly engaged</option>
+        <option>Good – participated well</option>
+        <option>Neutral – average engagement</option>
+        <option>Low – limited engagement</option>
+        <option>Challenging – difficult session</option>
+      </select>
+    </div>
+    <div class="field"><label>Goals worked on</label><input type="text" id="pn-goals" placeholder="e.g. Social skills, community navigation, fitness..."></div>
+    <div class="mbtns">
+      <button class="btn btn-primary" onclick="savePostNote()">Save progress note</button>
+      <button class="btn btn-outline" onclick="closeModal('m-note')">Skip for now</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const WKEY='caredesk_worker_session';
+let shared={clients:[],shifts:[],workers:[],notes:[]};
+let currentWorker=null;
+let pinEntry='';
+let selectedDay=new Date().toISOString().split('T')[0];
+let pendingSignOutShiftId=null;
+
+function loadShared(){
+  try{const s=localStorage.getItem('caredesk_shared');if(s)shared=JSON.parse(s);}catch(e){}
+}
+function saveShared(){
+  try{localStorage.setItem('caredesk_shared',JSON.stringify(shared));}catch(e){}
+}
+function loadSession(){
+  try{const s=localStorage.getItem(WKEY);if(s){const d=JSON.parse(s);currentWorker=d.worker||null;}}catch(e){}
+}
+function saveSession(){
+  try{if(currentWorker)localStorage.setItem(WKEY,JSON.stringify({worker:currentWorker}));else localStorage.removeItem(WKEY);}catch(e){}
+}
+
+function toast(msg,dur=2600){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur);}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+// Listen for admin updates
+window.addEventListener('storage',e=>{
+  if(e.key==='caredesk_shared'){loadShared();if(currentWorker)render();}
+});
+
+// PIN LOGIN
+function pinKey(k){
+  const err=document.getElementById('pin-error');
+  err.textContent='';
+  if(k==='clear'){pinEntry='';updatePinDots();return;}
+  if(k==='back'){pinEntry=pinEntry.slice(0,-1);updatePinDots();return;}
+  if(pinEntry.length>=4)return;
+  pinEntry+=k;
+  updatePinDots();
+  if(pinEntry.length===4)setTimeout(attemptLogin,120);
+}
+
+function updatePinDots(){
+  for(let i=0;i<4;i++){
+    const d=document.getElementById('pd'+i);
+    if(d)d.classList.toggle('filled',i<pinEntry.length);
+  }
+}
+
+function attemptLogin(){
+  const workerId=document.getElementById('login-worker').value;
+  if(!workerId){document.getElementById('pin-error').textContent='Please select your name first';pinEntry='';updatePinDots();return;}
+  const worker=shared.workers.find(w=>String(w.id)===workerId);
+  if(!worker){document.getElementById('pin-error').textContent='Worker not found';pinEntry='';updatePinDots();return;}
+  if(worker.pin!==pinEntry){document.getElementById('pin-error').textContent='Incorrect PIN — try again';pinEntry='';updatePinDots();return;}
+  currentWorker=worker;
+  saveSession();
+  showApp();
+}
+
+function logout(){
+  currentWorker=null;saveSession();
+  document.getElementById('app-shell').classList.remove('visible');
+  document.getElementById('login-screen').style.display='flex';
+  pinEntry='';updatePinDots();
+}
+
+function showApp(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app-shell').classList.add('visible');
+  document.getElementById('hw-name').textContent=currentWorker.name;
+  document.getElementById('hw-role').textContent=currentWorker.role||'Support Worker';
+  const av=document.getElementById('hw-avatar');
+  av.textContent=currentWorker.initials||currentWorker.name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  av.style.background=currentWorker.color||'var(--green)';
+  setGreeting();
+  render();
+}
+
+function setGreeting(){
+  const h=new Date().getHours();
+  const g=h<12?'Good morning':'Good afternoon';
+  const first=currentWorker.name.split(' ')[0];
+  document.getElementById('today-greeting').textContent=g+', '+first;
+}
+
+function bnav(id,el){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.bnb').forEach(b=>b.classList.remove('active'));
+  document.getElementById('s-'+id).classList.add('active');
+  el.classList.add('active');
+  render();
+}
+
+function myShifts(){
+  if(!currentWorker)return[];
+  return shared.shifts.filter(s=>s.workerId===currentWorker.id||s.workerName===currentWorker.name);
+}
+
+function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()||7)+1);return d;}
+
+function fmtDate(ds){if(!ds)return'';const d=new Date(ds+'T00:00:00');return d.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'});}
+
+function statusBadge(s){return{scheduled:'bg-blue','signed-in':'bg-amber',completed:'bg-green'}[s]||'bg-blue';}
+function statusLabel(s){return{scheduled:'Upcoming','signed-in':'In progress',completed:'Completed'}[s]||s;}
+
+function renderShiftCard(s,expandable=true){
+  const client=shared.clients.find(c=>c.id===s.clientId||c.name===s.clientName);
+  const hasAddr=client&&client.address&&client.address.trim().length>5;
+  let html=`<div class="shift-card ${s.status}" id="sc-${s.id}">
+    <div class="sc-top">
+      <div>
+        <div class="sc-client">${s.clientName}</div>
+        <div class="sc-meta">
+          <span>${fmtDate(s.date)}</span>
+          <span class="sc-time">${s.start} – ${s.end}</span>
+          ${s.notes?`<span style="font-style:italic;color:var(--text3)">${s.notes}</span>`:''}
+        </div>
+      </div>
+      <span class="badge ${statusBadge(s.status)}">${statusLabel(s.status)}</span>
+    </div>`;
+
+  if(s.status==='scheduled'){
+    html+=`<div class="sc-actions">
+      <button class="btn btn-primary" onclick="attemptSignIn(${s.id})">
+        <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        Sign in to shift
+      </button>
+    </div>
+    ${hasAddr?`<div class="geo-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 10-16 0c0 3 2.7 6.9 8 11.7z"/></svg>You must be within 2km of ${client.address} to sign in</div>`:
+    `<div class="geo-note" style="color:var(--at)"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>No address saved — location check skipped</div>`}`;
+  }
+
+  if(s.status==='signed-in'){
+    html+=`<div class="sc-meta" style="margin-bottom:.75rem;color:var(--at);font-weight:600">Signed in at ${s.signInTime}</div>
+    <div class="sc-actions">
+      <button class="btn btn-amber" onclick="attemptSignOut(${s.id})">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign out of shift
+      </button>
+    </div>
+    ${hasAddr?`<div class="geo-note"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3"/><path d="M12 21.7C17.3 17 20 13 20 10a8 8 0 10-16 0c0 3 2.7 6.9 8 11.7z"/></svg>Must be within 2km of ${client.address} to sign out</div>`:''}`;
+  }
+
+  if(s.status==='completed'){
+    const note=s.noteId?shared.notes.find(n=>n.id===s.noteId):null;
+    html+=`<div class="sc-meta" style="color:var(--gt);font-weight:600">✓ Completed · In: ${s.signInTime} · Out: ${s.signOutTime}${s.hoursWorked?' · '+s.hoursWorked+'h':''}</div>`;
+    if(note){html+=`<div style="margin-top:.75rem;padding:10px;background:var(--gl);border-radius:var(--rs);font-size:13px;color:var(--gt)"><strong>Progress note saved</strong><br>${note.text.slice(0,80)}${note.text.length>80?'…':''}</div>`;}
+    else{html+=`<div class="sc-actions" style="margin-top:.75rem"><button class="btn btn-sm btn-outline" style="width:auto" onclick="openPostNote(${s.id})"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Add progress note</button></div>`;}
+  }
+
+  html+=`</div>`;
+  return html;
+}
+
+// GEO
+function haversineKm(la1,lo1,la2,lo2){
+  const R=6371,dL=(la2-la1)*Math.PI/180,dO=(lo2-lo1)*Math.PI/180;
+  const a=Math.sin(dL/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dO/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function geocode(addr){
+  return fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(addr+', Australia')}&limit=1`)
+    .then(r=>r.json()).then(d=>d&&d.length>0?{lat:parseFloat(d[0].lat),lng:parseFloat(d[0].lon)}:null).catch(()=>null);
+}
+function getPos(){
+  return new Promise((res,rej)=>{
+    if(!navigator.geolocation){rej('GPS not supported');return;}
+    navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lng:p.coords.longitude}),e=>{
+      const m={1:'Location access denied — allow location in browser settings',2:'Could not get location — check GPS',3:'Location timed out'};
+      rej(m[e.code]||'Location error');
+    },{timeout:10000,maximumAge:30000});
+  });
+}
+
+async function attemptSignIn(id){
+  const s=shared.shifts.find(x=>x.id===id);if(!s)return;
+  const client=shared.clients.find(c=>c.id===s.clientId||c.name===s.clientName);
+  const hasAddr=client&&client.address&&client.address.trim().length>5;
+  if(!hasAddr){doSignIn(id);return;}
+  toast('Getting your location…',5000);
+  try{
+    const my=await getPos();
+    toast('Checking distance to client…',3000);
+    const cl=await geocode(client.address);
+    if(!cl){toast('Could not verify address — signing in anyway');doSignIn(id);return;}
+    const km=haversineKm(my.lat,my.lng,cl.lat,cl.lng);
+    if(km>2){toast(`You are ${km.toFixed(1)}km away. Must be within 2km to sign in.`,5000);return;}
+    doSignIn(id);
+  }catch(err){toast(err,4000);}
+}
+
+function doSignIn(id){
+  const s=shared.shifts.find(x=>x.id===id);if(!s)return;
+  const now=new Date();
+  s.status='signed-in';
+  s.signInTime=now.toTimeString().slice(0,5);
+  saveShared();render();
+  toast('Signed in at '+s.signInTime+' ✓');
+}
+
+async function attemptSignOut(id){
+  const s=shared.shifts.find(x=>x.id===id);if(!s)return;
+  const client=shared.clients.find(c=>c.id===s.clientId||c.name===s.clientName);
+  const hasAddr=client&&client.address&&client.address.trim().length>5;
+  if(!hasAddr){doSignOut(id);return;}
+  toast('Getting your location…',5000);
+  try{
+    const my=await getPos();
+    toast('Checking distance…',3000);
+    const cl=await geocode(client.address);
+    if(!cl){toast('Could not verify address — signing out anyway');doSignOut(id);return;}
+    const km=haversineKm(my.lat,my.lng,cl.lat,cl.lng);
+    if(km>2){toast(`You are ${km.toFixed(1)}km away. Must be within 2km to sign out.`,5000);return;}
+    doSignOut(id);
+  }catch(err){toast(err,4000);}
+}
+
+function doSignOut(id){
+  const s=shared.shifts.find(x=>x.id===id);if(!s)return;
+  const now=new Date();
+  s.status='completed';
+  s.signOutTime=now.toTimeString().slice(0,5);
+  const hIn=s.signInTime?s.signInTime.split(':').map(Number):[0,0];
+  const diff=(now.getHours()*60+now.getMinutes())-(hIn[0]*60+hIn[1]);
+  s.hoursWorked=Math.max(Math.round(diff/6)/10,0);
+  saveShared();render();
+  toast('Signed out at '+s.signOutTime+' ✓');
+  openPostNote(id);
+}
+
+function openPostNote(shiftId){
+  const s=shared.shifts.find(x=>x.id===shiftId);if(!s)return;
+  pendingSignOutShiftId=shiftId;
+  document.getElementById('pn-for').textContent=s.clientName;
+  document.getElementById('pn-shift').textContent=fmtDate(s.date)+' · '+s.start+' – '+(s.signOutTime||s.end)+(s.hoursWorked?' · '+s.hoursWorked+'h':'');
+  document.getElementById('pn-text').value='';
+  document.getElementById('pn-mood').value='';
+  document.getElementById('pn-goals').value='';
+  document.getElementById('m-note').classList.add('open');
+}
+
+function savePostNote(){
+  const text=document.getElementById('pn-text').value.trim();
+  const s=shared.shifts.find(x=>x.id===pendingSignOutShiftId);
+  if(!s){closeModal('m-note');return;}
+  if(!text){toast('Write a note before saving');return;}
+  const noteId=Date.now();
+  shared.notes.unshift({id:noteId,client:s.clientName,workerName:currentWorker.name,workerId:currentWorker.id,date:s.date,text,mood:document.getElementById('pn-mood').value,goals:document.getElementById('pn-goals').value.trim(),hours:s.hoursWorked||0});
+  s.noteId=noteId;
+  saveShared();closeModal('m-note');render();toast('Progress note saved ✓');
+}
+
+function render(){
+  if(!currentWorker)return;
+  const today=new Date().toISOString().split('T')[0];
+  const ws=weekStart();
+  const mine=myShifts();
+  const todayS=mine.filter(s=>s.date===today);
+  const weekS=mine.filter(s=>new Date(s.date+'T00:00:00')>=ws);
+
+  document.getElementById('st-today').textContent=todayS.length;
+  document.getElementById('st-week').textContent=weekS.length;
+
+  // alerts
+  const unsigned=todayS.filter(s=>s.status==='scheduled');
+  const inprog=todayS.filter(s=>s.status==='signed-in');
+  let alertHtml='';
+  if(inprog.length)alertHtml+=`<div class="alert al-amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>You're currently signed in to a shift with ${inprog[0].clientName}</span></div>`;
+  else if(unsigned.length)alertHtml+=`<div class="alert al-blue"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>You have ${unsigned.length} upcoming shift${unsigned.length>1?'s':''} today — tap Sign in when you arrive</span></div>`;
+  document.getElementById('today-alerts').innerHTML=alertHtml;
+
+  // today cards
+  const tc=document.getElementById('today-shift-cards');
+  tc.innerHTML=todayS.length?todayS.sort((a,b)=>a.start.localeCompare(b.start)).map(s=>renderShiftCard(s)).join(''):`<div class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>No shifts today</div>`;
+
+  // roster week row
+  const wr=document.getElementById('week-row');
+  const days=['M','T','W','T','F','S','S'];
+  wr.innerHTML=days.map((d,i)=>{
+    const date=new Date(ws);date.setDate(date.getDate()+i);
+    const ds=date.toISOString().split('T')[0];
+    const hasShift=mine.some(s=>s.date===ds);
+    const isToday=ds===today;
+    const isSel=ds===selectedDay;
+    return`<div class="wd${hasShift?' has-shift':''}${isToday?' today-d':''}${isSel?' selected':''}" onclick="selectDay('${ds}')">
+      <span class="wd-label">${d}</span>
+      <span class="wd-num">${date.getDate()}</span>
+      ${hasShift?`<div class="wd-dot"></div>`:'<div style="height:5px"></div>'}
+    </div>`;
+  }).join('');
+
+  // selected day
+  const dayShifts=mine.filter(s=>s.date===selectedDay).sort((a,b)=>a.start.localeCompare(b.start));
+  const sds=document.getElementById('selected-day-shifts');
+  const selDate=new Date(selectedDay+'T00:00:00');
+  sds.innerHTML=`<div class="clabel" style="margin-bottom:.875rem">${selDate.toLocaleDateString('en-AU',{weekday:'long',day:'numeric',month:'long'})}</div>`;
+  sds.innerHTML+=dayShifts.length?dayShifts.map(s=>renderShiftCard(s)).join(''):`<div class="empty"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>No shifts on this day</div>`;
+
+  // notes
+  const myNotes=shared.notes.filter(n=>n.workerId===currentWorker.id||n.workerName===currentWorker.name);
+  const nl=document.getElementById('notes-content');
+  nl.innerHTML=myNotes.length?myNotes.map(n=>`<div class="note-row"><div class="note-top"><span class="note-client">${n.client}</span><span class="note-date">${fmtDate(n.date)}${n.hours?' · '+n.hours+'h':''}</span></div><div class="note-body">${n.text}</div>${n.mood?`<div style="margin-top:6px"><span class="badge bg-blue" style="font-size:11px">${n.mood}</span></div>`:''}</div>`).join(''):`<div class="empty"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>No progress notes yet</div>`;
+}
+
+function selectDay(ds){selectedDay=ds;render();}
+
+function populateWorkerSelect(){
+  const sel=document.getElementById('login-worker');
+  sel.innerHTML='<option value="">Select your name...</option>';
+  shared.workers.forEach(w=>{const o=document.createElement('option');o.value=w.id;o.textContent=w.name;sel.appendChild(o);});
+}
+
+document.querySelectorAll('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// INIT
+loadShared();
+loadSession();
+populateWorkerSelect();
+if(currentWorker&&shared.workers.find(w=>w.id===currentWorker.id)){
+  currentWorker=shared.workers.find(w=>w.id===currentWorker.id);
+  showApp();
+}
+</script>
+</body>
+</html>
